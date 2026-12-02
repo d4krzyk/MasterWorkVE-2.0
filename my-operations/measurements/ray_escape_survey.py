@@ -1,69 +1,17 @@
 #!/usr/bin/env python3
-"""DOWOD: ile promieni ucieka ze sceny — miara "domkniecia" akustycznego, per lokalizacja.
+"""Ucieczka promieni ze sceny (miara domkniecia akustycznego), per lokalizacja.
 
-Pytanie: ktore sceny Replica sa akustycznie zamkniete, a ktore maja dziure w suficie
-na tyle duza, ze promienie uciekaja i pogłos jest zanizony? Do tej pory klasyfikacja
-opierala sie na heurystyce geometrycznej (udzial powierzchni poziomych w gornych 15 %
-wysokosci). Tutaj mierzymy wielkosc, ktora autorzy silnika sami wskazuja jako wlasciwa.
+Metoda, odrzucone alternatywy (RLRA_GetIndirectRayEfficiency niedostepne z Pythona,
+sim.cast_ray nie dziala na Replice, trimesh bez rtree/embreex), kontrola negatywna i wynik
+(8 szczelnych / 4 nieszczelne bokiem / 6 bez sufitu): docs/OBSERWACJE_METODOLOGICZNE.md §1,
+GENERATOR_PARAMS.md §5. Dane: outputs/measurements/ray_escape/.
 
-DLACZEGO TA WIELKOSC: SoundSpaces 2.0 (arXiv 2206.08312) pisze wprost, ze siatki musza
-byc pozbawione duzych otworow, "otherwise the rays will leak from the holes, resulting in
-inaccurate simulation", i udostepnia API do sprawdzenia odsetka uciekajacych promieni.
-W naszej kopii biblioteki funkcja istnieje —
-  habitat-sim/src/deps/rlr-audio-propagation/RLRAudioPropagationPkg/headers/
-  RLRAudioPropagation.h:503  RLRA_GetIndirectRayEfficiency()
-z dokumentacja: "the fraction of indirect rays that hit geometry (...) can be used as a
-measure of how enclosed an acoustic space is. A value close to 0 indicates a very open
-space (e.g. outdoors), while a value closer to 1 indicates a closed geometry (e.g.
-indoors)". PROBLEM: habitat-sim jej NIE eksponuje — nie ma jej w publicznym API
-AudioSensor (src/esp/sensor/AudioSensor.h) ani w bindingach, wiec z Pythona jest
-nieosiagalna bez zmiany w C++ i przebudowy rozszerzenia. Mierzymy wiec zastepczo.
+Rownoprostokatny sensor glebi w punkcie sluchacza (produkcyjne wysokosc i lokalizacje);
+glebia 0 = brak geometrii = ucieczka, wazone katem brylowym. Render-mesh Repliki to ten sam
+mesh_semantic.ply, ktory dostaje symulacja audio. Liczy tylko PIERWSZE odbicie, wiec jest
+dolna granica strat w RLR.
 
-DLACZEGO NIE `sim.cast_ray()`: sprawdzone 2026-07-29 — na scenach Replica nie dziala
-w ogole. Przy `enable_physics=True` Bullet odrzuca siatke jako collision mesh
-("BulletPhysicsManager.cpp:270 isMeshPrimitiveValid : Invalid primitive 0" ->
-"Cannot load collision mesh, skipping"), po czym konstrukcja Simulatora konczy sie
-AssertionError "Cannot load stage". Powod: mesh_semantic.ply Repliki to czworokaty,
-a nie trojkaty. Ta droga jest zamknieta, nie tylko wolniejsza.
-
-DLACZEGO NIE trimesh: w srodowisku `habitat` nie ma ani `rtree`, ani `embreex`, wiec
-trimesh.ray nie ma struktury przyspieszajacej (RayMeshIntersector podnosi
-ModuleNotFoundError na `triangles_tree`). Doinstalowanie zmienialoby zamrozone
-srodowisko z configs/environment-final.yml.
-
-METODA: rownoprostokatny sensor GLEBI w punkcie sluchacza. Jeden render daje pelna
-sfere kierunkow (256 x 512 = 131 072 kierunkow, ~0.7 st. na piksel na rowniku).
-Piksel o glebi dokladnie 0 to kierunek, w ktorym rasteryzator nie znalazl zadnej
-geometrii — czyli promien opuszcza scene. Udzial takich kierunkow, wazony katem
-brylowym (cos szerokosci), to dokladnie ulamek promieni uciekajacych przy rozkladzie
-izotropowym, a wiec pierwsze odbicie miary RLR.
-
-To pomiar geometrii, ktora WIDZI symulacja audio: dla Replica render-mesh sceny to ten
-sam plik mesh_semantic.ply, ktory AudioSensor::loadSemanticMesh() przekazuje do
-RLRAudioPropagation (potwierdzone w logu habitata: "Loading Semantic Mesh asset named:
-.../mesh_semantic.ply" jako RENDER asset).
-
-OGRANICZENIE, ktore trzeba czytac razem z wynikiem: mierzymy PIERWSZE odbicie z pozycji
-sluchacza. Miara RLR liczy promienie wielokrotnie odbite, wiec faktyczny odsetek strat
-w symulacji jest WYZSZY — kazde kolejne odbicie to nowa szansa na ucieczke. Nasze
-liczby sa dolnym ograniczeniem otwartosci.
-
-Wysokosc sensora i zbior lokalizacji sa te same co produkcyjne (SENSOR_HEIGHT,
-load_scene_locations), wiec liczby odnosza sie do tych samych punktow, dla ktorych
-generowany jest dataset.
-
-KONTROLA NEGATYWNA jest wbudowana w pomiar: 8 scen daje ucieczke 0.00-0.09 % w KAZDEJ
-lokalizacji. Gdyby "glebia == 0" lapala cokolwiek poza brakiem geometrii (artefakt
-rasteryzacji, obciecie plaszczyzna blizsza), te sceny nie moglyby wyjsc zerowe. Wynik
-dodatni na pozostalych scenach nie jest wiec artefaktem metody.
-
-Wynik (2026-07-29): trzy grupy, nie dwie — 8 scen szczelnych (516 lok.), 4 nieszczelne
-bokiem (417 lok.), 6 bez sufitu (807 lok.). Pelne liczby:
-outputs/measurements/ray_escape/summary.csv, omowienie:
-docs/OBSERWACJE_METODOLOGICZNE.md §1 ("Uscislenie 2026-07-29").
-
-Uruchomienie — JEDNA SCENA NA PROCES (limit ~30 konstrukcji Simulatora na proces);
-skrypt konstruuje dokladnie jeden:
+Jedna scena na proces (limit ~30 konstrukcji Simulatora na proces):
     python my-operations/measurements/ray_escape_survey.py --scene office_1
     python my-operations/measurements/ray_escape_survey.py --all      # petla po procesach
     python my-operations/measurements/ray_escape_survey.py --summary  # bez GPU
@@ -87,15 +35,10 @@ from echo_core.scenes import SCENE_ORDER, load_scene_locations
 
 OUT_DIR = REPO_ROOT / "outputs/measurements/ray_escape"
 
-# Rozdzielczosc sfery. 256x512 to 131 072 kierunkow; blad dyskretyzacji jest
-# deterministyczny (rasteryzacja, nie Monte Carlo), wiec nie ma sensu zwiekszac —
-# roznica miedzy scena zamknieta (0 %) a otwarta (>10 %) jest o rzedy wielkosci
-# wieksza niz ziarnistosc siatki.
+# 131 072 kierunkow; ziarnistosc << roznica scena zamknieta (0 %) / otwarta (>10 %).
 EQ_H, EQ_W = 256, 512
 
-# Progi pasm wysokosci (elewacja w stopniach) do rozbicia ucieczek. Wiersz 0
-# odpowiada gorze — zweryfikowane empirycznie: na frl_apartment_0 wszystkie
-# brakujace piksele leza w gornych wierszach, a dolna polkula ma dokladnie 0.0 %.
+# Pasma elewacji [st.]; wiersz 0 obrazu = gora (sprawdzone na frl_apartment_0).
 ELEV_BANDS = ((60, 90), (30, 60), (10, 30), (-10, 10), (-90, -10))
 
 
@@ -105,31 +48,20 @@ def elevations():
 
 
 def solid_angle_weights():
-    """-> (H, W) waga kata brylowego piksela.
-
-    W odwzorowaniu rownoprostokatnym wiersz przy biegunie reprezentuje mniejszy
-    kat brylowy niz przy rowniku — bez tej wagi dziura w suficie liczylaby sie
-    tyle samo, co rowna jej powierzchniowo dziura przy horyzoncie, a to nie jest
-    ulamek promieni izotropowych.
-    """
+    """-> (H, W) waga kata brylowego piksela (cos elewacji; wiersze przy biegunie sa mniejsze)."""
     w = np.cos(np.deg2rad(elevations()))
     return np.repeat(w[:, None], EQ_W, axis=1)
 
 
 def build_probe_simulator(scene, mesh=None):
-    """Simulator z JEDNYM sensorem: rownoprostokatna glebia na wysokosci sluchacza.
+    """Simulator z jednym sensorem: rownoprostokatna glebia na wysokosci sluchacza.
 
-    Osobna konfiguracja, a nie echo_core.audio.build_simulator(), bo tamta jest
-    sciezka skalibrowana (kolejnosc wywolan audio = sekwencja RNG) i nie wolno jej
-    ruszac dla pomiaru. Tutaj nie ma sensora audio w ogole — mierzymy geometrie.
-
-    `mesh` pozwala wskazac inna siatke niz produkcyjna przy tych samych lokalizacjach —
-    uzywane do kontroli scen zalatanych sufitem (patch_scene_ceiling.py).
+    Nie build_simulator(): tamta sciezka jest skalibrowana (kolejnosc wywolan = sekwencja RNG).
+    `mesh`: inna siatka przy tych samych lokalizacjach (sceny zalatane, patch_scene_ceiling.py).
     """
     cfg = habitat_sim.SimulatorConfiguration()
     cfg.scene_id = str(mesh or scene_mesh(scene))
-    # load_semantic_mesh=False: dla Replica render-mesh TO JEST mesh_semantic.ply
-    # (patrz naglowek), wiec geometria jest identyczna, a nie ladujemy jej drugi raz.
+    # render-mesh Repliki = mesh_semantic.ply, nie ladujemy go drugi raz
     cfg.load_semantic_mesh = False
     cfg.enable_physics = False
     cfg.create_renderer = True
@@ -208,25 +140,11 @@ NO_CEILING = "BEZ SUFITU"
 
 
 def classify(esc, bands):
-    """Trojpodzial scen na podstawie ROZKLADU KATOWEGO ucieczek, nie samej wartosci.
+    """Trojpodzial scen po ROZKLADZIE KATOWYM ucieczek (OBSERWACJE_METODOLOGICZNE.md §1).
 
-    Pierwsza wersja tego skryptu dzielila sceny jednym progiem na medianie (1 %),
-    z komentarzem, ze rozdzielenie jest tak ostre, ze prog nie ma znaczenia. Pomiar
-    to OBALIL: sceny ukladaja sie w trzy grupy, a nie dwie, i granica miedzy druga
-    a trzecia faktycznie zalezy od progu. Rozroznia je natomiast jednoznacznie to,
-    GDZIE lezy dziura:
-
-      * BEZ SUFITU — ucieczka niemal wylacznie NAD horyzontem: pasmo >60 st. ma
-        99-100 %, a pasma przy horyzoncie i ponizej dokladnie 0.0 %. Tak wyglada
-        brakujaca plaszczyzna sufitu. Dotyczy wszystkich frl_apartment_*.
-      * nieszczelna bokiem — pasmo >60 st. ma 0.0 %, a ucieczka siedzi w pasmach
-        10-30 st. i -10..10 st. To otwory w PIONIE: przejscia, okna, niezeskanowane
-        fragmenty scian, krawedz sceny. Sufit jest na miejscu — dodanie go nic tu
-        nie da.
-      * szczelna — ucieczka ponizej 0.1 % w KAZDEJ lokalizacji.
-
-    Prog 0.5 na pasmie >60 st. jest bezpieczny, bo ta wielkosc przyjmuje wartosci
-    albo 0.000, albo 0.99-1.00 — nie ma scen posrednich.
+    bez sufitu: pasmo >60 st. ~100 %, horyzont i nizej 0 %; nieszczelna bokiem: pasmo >60 st.
+    0 %, ucieczka przy horyzoncie; szczelna: < 0.1 % w kazdej lokalizacji. Prog 0.5 na pasmie
+    >60 st. jest bezpieczny -- wartosci sa albo 0.000, albo 0.99-1.00.
     """
     if bands[0] > 0.5:                       # pasmo >60 st.
         return NO_CEILING

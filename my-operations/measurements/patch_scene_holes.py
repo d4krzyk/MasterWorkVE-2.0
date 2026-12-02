@@ -1,42 +1,15 @@
 #!/usr/bin/env python3
-"""EKSPERYMENT: zalatanie WSZYSTKICH duzych dziur w siatce Replica, z materialem wg typu dziury.
+"""Zalatanie wszystkich duzych dziur (> 1 m2) w siatce Replica, z materialem wg typu dziury.
 
-Nastepca patch_scene_ceiling.py, ktory umial tylko doklejac plaszczyzne sufitu. Tamten
-zostaje, bo na nim oparty jest wynik z RAPORT_SESJI §2.12; ten obsluguje wszystkie sceny.
+Nastepca patch_scene_ceiling.py (tamten zostaje: na nim stoi RAPORT_SESJI §2.12).
+Typy dziur (brakujacy sufit / okno i drzwi / urwana krawedz skanu), prog 1 m2 (meble <= 0.47,
+pomieszczenia >= 1.12 m2), dziedziczenie materialu z `object_id` otoczenia i wyniki:
+docs/OBSERWACJE_METODOLOGICZNE.md §1 (Rozszerzenie 2026-07-29), RAPORT_SESJI_2026-07-26_29.md §2.13.
 
-SKAD SIE BIORA DZIURY (zmierzone 2026-07-29 na 4 scenach nieszczelnych bokiem i 6 bez
-sufitu): kazda scena ma DOKLADNIE 1-2 dziury o polu > 1 m2 i kilkaset o polu < 0.5 m2.
-Te male to brzegi obiektow (spod krzesla, blat stolu) — NIE WOLNO ich latac, bo to nie sa
-otwory pomieszczenia. Prog 1 m2 rozdziela je czysto (najwieksza "obiektowa" ma 0.47 m2,
-najmniejsza "pomieszczeniowa" 1.12 m2).
-
-CZYM SA DUZE DZIURY — to decyduje o materiale:
-  * frl_apartment_*  — jedna pozioma petla ~91 m2 na szczycie scian (przy brzegu wall:3686):
-                       BRAKUJACY SUFIT;
-  * office_2/office_3 — po dwie petle pionowe, przy brzegu `window` i `door`: OKNO i DRZWI.
-                       Szklo nie odbija swiatla strukturalnego IR, wiec skaner ich nie zlapal;
-  * apartment_1/2    — jedna duza petla pionowa, przy brzegu floor+ceiling+wall:
-                       URWANA KRAWEDZ SKANU (mieszkanie ciagnie sie dalej).
-
-MATERIAL nie jest dobierany recznie: lata dziedziczy `object_id` z otoczenia dziury, wiec
-material wynika z tej samej konfiguracji, co reszta sceny. Regula:
-  * jesli dominujaca klasa przy brzegu to `window` albo `door` — bierzemy ja (Glass / wood);
-  * w przeciwnym razie preferujemy `wall`, jesli wystepuje przy brzegu (urwana krawedz skanu
-    to brakujaca SCIANA, a nie podloga — bez tej reguly dominowalby `floor`);
-  * inaczej klasa dominujaca.
-W konfiguracji Repliki `wall` i `ceiling` wskazuja ten sam material (Gypsum Board), wiec
-lata sufitu dostaje material scian sceny.
-
-GEOMETRIA: kazda dziura jest wypelniana SIATKA PELNYCH CZWOROKATOW w plaszczyznie dziury,
-przycieta testem naleznosci do jej obrysu. Pierwsza wersja uzywala wachlarza trojkatow
-z centroidu i ZAWIODLA POMIAROWO (ucieczka promieni 21.79 % -> 20.26 % zamiast do zera) —
-powody i dowod w docstringu `fill_planar()`. Format Repliki ma stala dlugosc rekordu sciany
-19 B tylko dlatego, ze wszystkie sciany sa czworokatami, wiec nowe tez musza nimi byc.
-
-Bezpieczenstwo plaskiego wypelnienia sprawdzone osobno: petle sufitowe i okienne sa plaskie
-(odchylka RMS 0.005-0.007 m), a jedyne mocno niepłaskie (urwane krawedzie `apartment_1/2`,
-RMS 0.6-1.4 m) maja WSZYSTKIE pozycje agenta po jednej stronie swojej plaszczyzny, wiec lata
-nie przecina obszaru nawigowalnego. Skrypt sprawdza to sam i ostrzega.
+Regula klasy laty: `window`/`door` przy brzegu -> ta klasa; inaczej `wall`, jesli wystepuje
+(urwana krawedz to sciana, nie podloga); inaczej klasa dominujaca.
+Geometria: siatka pelnych czworokatow w plaszczyznie dziury (format Repliki = same quady).
+Skrypt sam sprawdza, czy pozycje agenta leza po jednej stronie laty, i ostrzega.
 
 Uruchomienie:
     python my-operations/measurements/patch_scene_holes.py --scene frl_apartment_2
@@ -60,10 +33,8 @@ PATCHED_ROOT = REPO_ROOT / "outputs/patched_scenes"
 MIN_AREA = 1.0          # m^2 — patrz naglowek: rozdziela dziury pomieszczen od brzegow mebli
 PREFERRED = ("window", "door")
 
-# Klasy tworzace POWLOKE pomieszczenia. Dziura, ktorej brzeg nie dotyka zadnej z nich,
-# nie jest otworem pomieszczenia, tylko wnetrzem obiektu — np. frl_apartment_5 ma petle
-# 1.13 m2 zlozona w calosci z klasy `handrail` (otwarty koniec rury porecze). Zalatanie
-# jej niczego nie domyka, a dokłada powierzchnie odbijajaca w srodku sceny.
+# Klasy powloki pomieszczenia. Dziura bez nich na brzegu to wnetrze obiektu
+# (np. petla `handrail` 1.13 m2 w frl_apartment_5) -- nie latamy.
 STRUCTURAL = {"wall", "floor", "ceiling", "window", "door", "pillar", "panel", "stair",
               "blinds", "curtain", "beam", "column"}
 
@@ -116,10 +87,7 @@ def loop_area(P):
 def classify_loop(ch, bf, obj, label_of, force_class=None, class_pool=None):
     """-> (object_id laty, klasa laty, histogram klas przy brzegu)
 
-    `force_class` sluzy WYLACZNIE do sweepu materialowego. Podmiana klasy laty nie ma
-    zadnych efektow ubocznych: lata dostaje `object_id` jakiegos obiektu tej klasy, ale
-    sciany TAMTEGO obiektu pozostaja niezmienione, wiec zmienia sie material dokladnie
-    tych trojkatow, ktore doklejamy, i niczego wiecej.
+    `force_class` tylko dla sweepu materialowego; zmienia material wylacznie doklejanych scian.
     """
     hist = defaultdict(int)
     per_class_obj = defaultdict(lambda: defaultdict(int))
@@ -151,15 +119,9 @@ def classify_loop(ch, bf, obj, label_of, force_class=None, class_pool=None):
 
 
 def ceiling_height(V, F, label_of):
-    """-> wysokosc `z` rzeczywistego sufitu sceny albo None, jesli sufitu nie ma wcale.
+    """-> wysokosc `z` rzeczywistego sufitu (srednia z poziomych scian `ceiling` wazona polem) albo None.
 
-    Liczona jako srednia `z` POZIOMYCH scian klasy `ceiling`, wazona ich polem. Sluzy do
-    korekty wysokosci laty sufitowej — patrz komentarz w build_patches(). Wartosci zmierzone
-    2026-07-30: w scenach szczelnych sufit lezy 0.02-0.10 m pod szczytem siatki, a w
-    frl_apartment_* ocalaly fragment sufitu jest 0.32-0.42 m ponizej szczytu scian. Wysokosc
-    pomieszczenia liczona od tego fragmentu wychodzi 2.69-2.74 m, czyli dokladnie tyle, ile
-    w scenach szczelnych (2.64-2.87 m) — fragment jest wiec na PRAWDZIWEJ wysokosci sufitu,
-    a nadwyzka scian to material powyzej linii sufitu.
+    Do korekty wysokosci laty sufitowej, patrz build_patches() i RAPORT_SESJI_2026-07-26_29.md §2.13.
     """
     xyz = np.stack([V["x"], V["y"], V["z"]], 1).astype(np.float64)
     obj = F["obj"].astype(np.int64)
@@ -180,21 +142,9 @@ def ceiling_height(V, F, label_of):
 def fill_planar(P, C, n, oid, base, col, cell):
     """Wypelnia PLASKI obrys `P` siatka pelnych czworokatow. -> (wierzcholki, sciany)
 
-    DLACZEGO NIE WACHLARZ Z CENTROIDU (pierwsza wersja tego skryptu): zawiodl pomiarowo —
-    ucieczka promieni na frl_apartment_2 spadla tylko z 21.79 % do 20.26 % zamiast do zera.
-    Dwie przyczyny, obie realne:
-      1. trojkat zapisany jako zdegenerowany czworokat (c, u, v, v) nie daje powierzchni,
-         ktora liczy sie w tym potoku;
-      2. obrys dziury jest NIEWYPUKLY (mieszkanie ze schodami i filarami), a wachlarz
-         z jednego punktu pokrywa wielokat tylko wtedy, gdy jest on gwiazdzisty wzgledem
-         tego punktu — inaczej zostawia luki i wystaje poza obrys.
-    Siatka pelnych czworokatow przycieta testem naleznosci do wielokata nie ma zadnej
-    z tych wad; ta sama forma geometrii (grid proper quads) domykala scene do 0.00 %
-    w patch_scene_ceiling.py.
-
-    Komorke bierzemy, gdy JEJ SRODEK albo DOWOLNY z 4 rogow lezy wewnatrz obrysu. Sam
-    test srodka zostawialby przy krawedzi zabki o glebokosci do `cell`, ktorymi promienie
-    dalej by uciekaly; ten wariant nieco wystaje na sciane, co jest nieszkodliwe.
+    Nie wachlarz z centroidu: zdegenerowane quady nie daja powierzchni, a obrys bywa niewypukly
+    (RAPORT_SESJI_2026-07-26_29.md §2.13). Komorke bierzemy, gdy srodek ALBO dowolny rog lezy
+    w obrysie -- sam srodek zostawialby przy krawedzi zabki, przez ktore promienie uciekaja.
     """
     from matplotlib.path import Path as MplPath
 
@@ -238,18 +188,10 @@ def fill_planar(P, C, n, oid, base, col, cell):
     quad = np.stack([vid(ii, jj), vid(ii, jj + 1),
                      vid(ii + 1, jj + 1), vid(ii + 1, jj)], 1)
 
-    # NAWINIECIE musi dawac normalna geometryczna zgodna z `n`, ktore wolajacy juz
-    # obrocil w strone pomieszczenia (patrz build_patches). Sprawdzamy to POMIAREM na
-    # pierwszym czworokacie, a nie algebra na bazie (e1, e2) — znak normalnej z SVD
-    # jest dowolny i wlasnie na tym sie raz przejechalismy: lata wyszla zwrocona
-    # w GORE, renderer odrzucil ja jako tylna i ucieczka promieni nie zmienila sie
-    # ANI O JOTE (21.79 % przed i po), mimo poprawnej geometrii w pliku.
-    #
-    # Wczesniej obchodzilismy to powierzchnia DWUSTRONNA (kazdy czworokat dwa razy,
-    # w obu nawinieciach). Akustycznie bylo poprawne — promien trafia w jedna strone,
-    # dwie pokrywajace sie sciany zachowuja sie jak jedna — ale POLE liczylo sie
-    # podwojnie, co zawyzalo S w Sabine i objetosc sceny z 191 do 396 m3. Stad wersja
-    # jednostronna z jawnie sprawdzona orientacja.
+    # Nawiniecie musi dawac normalna zgodna z `n` (obroconym w strone pomieszczenia).
+    # Sprawdzane pomiarem na pierwszym quadzie: znak normalnej z SVD jest dowolny, a lata
+    # tylem do pomieszczenia jest dla renderera niewidoczna. Lata jednostronna -- dwustronna
+    # liczyla pole podwojnie (RAPORT_SESJI_2026-07-26_29.md §2.13, §2.15).
     q0 = XYZ[quad[0] - base]
     gn = np.cross(q0[1] - q0[0], q0[2] - q0[0])
     if gn @ n < 0:
@@ -293,13 +235,8 @@ def build_patches(V, F, loops, ba, bb, bf, label_of, min_area, agent_xyz=None,
         if fc is None and ceiling_class and abs(n[2]) > 0.8:
             fc = ceiling_class
         elif fc is None and abs(n[2]) > 0.8 and class_pool and "ceiling" in class_pool:
-            # Lata POZIOMA to sufit, wiec ma dostac klase `ceiling`, a nie `wall`
-            # z otoczenia dziury. Akustycznie to NO-OP: w replica_material_config.json
-            # obie klasy wskazuja ten sam material (Gypsum Board), wiec ani absorpcja,
-            # ani rozpraszanie sie nie zmieniaja. Ma to natomiast znaczenie dla analiz
-            # liczacych geometrie per kategoria — rt60_vs_sabine.py wyprowadza rzut
-            # poziomy i pokrycie sufitem z kategorii `ceiling`, wiec bez tego lata
-            # nie byłaby w tej statystyce widoczna.
+            # Lata pozioma = sufit -> klasa `ceiling`. Akustycznie no-op (ten sam material co
+            # `wall`), ale potrzebne rt60_vs_sabine.py, ktore liczy rzut i pokrycie z `ceiling`.
             fc = "ceiling"
         oid, cls, hist = classify_loop(ch, bf, obj, label_of, fc, class_pool)
         if not (set(hist) & STRUCTURAL):
@@ -316,20 +253,13 @@ def build_patches(V, F, loops, ba, bb, bf, label_of, min_area, agent_xyz=None,
             if min(sides) > 0:
                 print(f"    UWAGA: dziura {area:.2f} m2 ma pozycje agenta po OBU stronach "
                       f"({sides[0]}/{sides[1]}) — lata moze przecinac wnetrze sceny")
-            # ORIENTACJA: `n` z SVD ma dowolny znak, wiec obracamy je w strone, w ktorej
-            # sa pozycje agenta. Lata jest jednostronna, a niewidoczna od strony
-            # pomieszczenia nie domykalaby go wcale (sprawdzone: wtedy ucieczka
-            # promieni nie zmienia sie ani o jote).
+            # Znak `n` z SVD dowolny -> obracamy w strone pozycji agenta (lata jest jednostronna).
             if sides[0] < sides[1]:
                 n = -n
 
-        # KOREKTA WYSOKOSCI SUFITU. Dziura sufitowa jest ograniczona SZCZYTEM SCIAN, ale
-        # w rodzinie frl_apartment_* sciany wystaja 0.32-0.42 m NAD rzeczywisty sufit —
-        # zmierzone przez porownanie z ocalalym fragmentem klasy `ceiling`. Kontrola na
-        # scenach szczelnych: tam sufit lezy 0.02-0.10 m pod szczytem siatki, czyli
-        # praktycznie na nim. Wypelnienie dziury w JEJ plaszczyznie zawyzaloby wiec
-        # wysokosc pomieszczenia z 2.71 m do ~3.10 m (+14 % objetosci) i wydluzylo pogłos.
-        # Opuszczamy wiec late do wysokosci ocalalego sufitu — NIGDY nie podnosimy.
+        # Korekta wysokosci: w frl_apartment_* sciany wystaja 0.32-0.42 m nad prawdziwy sufit,
+        # wiec late opuszczamy do wysokosci ocalalego fragmentu `ceiling` -- nigdy nie podnosimy
+        # (RAPORT_SESJI_2026-07-26_29.md §2.13).
         z_used = None
         if ceiling_z is not None and abs(n[2]) > 0.8 and ceiling_z < C[2] - 0.05:
             z_used = float(ceiling_z)

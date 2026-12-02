@@ -1,43 +1,15 @@
 #!/usr/bin/env python3
-"""TEST FIZYCZNY: czas pogłosu z symulacji vs wzory Sabine'a i Eyringa.
+"""Test fizyczny: RT60 z symulacji vs wzory Sabine'a i Eyringa.
 
-Jedyny test w projekcie, ktory sprawdza FIZYKE, a nie spojnosc wewnetrzna.
-`--verify` kontroluje ksztalty, dtype, NaN i regule adaptacyjna — czyli czy
-generator zrobil to, co mial. Ten skrypt pyta, czy wynik ma sens akustyczny.
+Strona A (bez symulacji): powierzchnie per kategoria z mesh_semantic.ply, materialy i alfa(f)
+z replica_material_config.json, V = rzut poziomy x wysokosc (regula rzutu: scene_geometry()).
+    Sabine: RT60 = 0.161 V / A,   A = suma S_i alfa_i(f)
+    Eyring: RT60 = 0.161 V / (-S ln(1 - alfa_sr))
+Strona B: M renderow -> srednia ENERGII pasmowej -> Schroeder -> RT60.
 
-Obie strony rownania pochodza z NIEZALEZNYCH zrodel:
-
-  strona A (geometria + materialy, bez symulacji akustycznej)
-      powierzchnie per kategoria  <- mesh_semantic.ply (parser z tools/replica_semantic_area.py)
-      kategoria -> material       <- replica_material_config.json (pole `labels`)
-      absorpcja alfa(f)           <- ten sam config, pasma oktawowe 125-4000 Hz
-      objetosc V                  <- rzut poziomy x (srednie z sufitu - srednie z podlogi), gdzie
-                                     rzut = max(pole `ceiling`, pole podloga-podobnych kategorii
-                                     floor+rug+mat+stair) — patrz komentarz w scene_geometry()
-                                     UWAGA: surowy PLY jest Z-UP, habitat transformuje do y-up
-                                     dopiero przy ladowaniu — sprawdzone na zakresach wspolrzednych
-      Sabine:  RT60 = 0.161 * V / A,          A = suma S_i * alfa_i(f)
-      Eyring:  RT60 = 0.161 * V / (-S * ln(1 - alfa_sr))    [wlasciwszy przy alfa_sr > 0.2]
-
-  strona B (symulacja akustyczna)
-      M renderow -> usrednienie ENERGII h^2(t) (nie amplitudy — szum MC jest
-      nieskorelowany w fazie, wiec usrednianie amplitudy tlumiloby ogon)
-      filtr oktawowy -> calkowanie wsteczne Schroedera -> EDC w dB
-      T20/T30 z dopasowania prostej, ekstrapolowane do 60 dB
-
-CZEGO TEN TEST NIE DOWODZI. Sabine zaklada pole dyfuzyjne i w miare rownomierna
-absorpcje w pomieszczeniu zblizonym do prostopadloscianu. Sceny Replica to
-umeblowane, otwarte przestrzenie o skrajnie nierownomiernej absorpcji (Curtain
-ma alfa = 0.75 przy 1 kHz, Tile 0.01). Zgodnosc co do czynnika ~2 jest tu
-normalna i oczekiwana. Test wykrywa bledy RZEDU WIELKOSCI — materialy w ogole
-nieprzypisane, zla jednostka, obciety RIR — a nie kalibruje dokladnosci.
-
-KONTROLA NEGATYWNA (darmowa): ta sama Sabine policzona przy zalozeniu, ze KAZDA
-powierzchnia ma material domyslny (alfa = 0.1 plasko). Jesli materialy naprawde
-wplywaja na symulacje, pomiar powinien lezec blizej wariantu z prawdziwymi
-materialami niz z domyslnym.
-
-Raport: RAPORT_SESJI_2026-07-26_29.md §5 pkt 1 (luka, ktora ten skrypt zamyka)
+Wykrywa bledy rzedu wielkosci (brak materialow, zla jednostka, obciety RIR), nie kalibruje --
+zgodnosc ~2x jest dla tych scen normalna. Kontrola negatywna: Sabine z materialem domyslnym.
+Wyniki i zakres stosowalnosci: docs/OBSERWACJE_METODOLOGICZNE.md §5, GENERATOR_PARAMS.md §5.
 
 Uruchomienie:
     conda activate habitat
@@ -90,9 +62,7 @@ def _header_counts(buf):
 def mesh_path(scene, patched=False):
     """-> sciezka do siatki: oryginalnej albo ZALATANEJ (patch_scene_holes.py).
 
-    Wariant zalatany MUSI byc uzyty po obu stronach rownania: i do geometrii
-    (dolozone ~90 m2 sufitu wchodzi do S w Sabine), i do renderowania. Podanie go
-    tylko z jednej strony dawaloby wynik bez sensu.
+    Wariant zalatany musi isc po obu stronach rownania (geometria i render).
     """
     if patched:
         p = REPO_ROOT / "outputs/patched_scenes" / scene / "habitat/mesh_semantic.ply"
@@ -106,8 +76,7 @@ def mesh_path(scene, patched=False):
 def scene_geometry(scene, patched=False):
     """-> (pole per kategoria [m2], rzut [m2], wysokosc [m], pokrycie sufitem [0-1])
 
-    Parser identyczny z tools/replica_semantic_area.py: Replica zapisuje same
-    quady o stalej dlugosci rekordu, wiec da sie je wczytac jednym frombuffer.
+    Parser jak w tools/replica_semantic_area.py (same quady, jeden frombuffer).
     """
     sd = SCENE_ROOT / scene
     buf = mesh_path(scene, patched).read_bytes()
@@ -124,11 +93,7 @@ def scene_geometry(scene, patched=False):
     p0, p1, p2, p3 = xyz[v[:, 0]], xyz[v[:, 1]], xyz[v[:, 2]], xyz[v[:, 3]]
     area = 0.5 * (np.linalg.norm(np.cross(p1 - p0, p2 - p0), axis=1)
                   + np.linalg.norm(np.cross(p2 - p0, p3 - p0), axis=1))
-    # UWAGA na konwencje osi: surowy mesh_semantic.ply jest Z-UP (rozpietosc osi z
-    # to 2.8-3.1 m we wszystkich scenach, czyli wysokosc pomieszczenia). Habitat
-    # stosuje transformacje do y-up dopiero przy ladowaniu sceny. Sprawdzone
-    # bezposrednio na zakresach wspolrzednych — patrz tez PKL_FORMAT.md, gdzie
-    # konwersja points.txt brzmi "habitat x = a, habitat z = -b".
+    # Surowy mesh_semantic.ply jest Z-UP (habitat obraca do y-up dopiero przy ladowaniu).
     zmean = 0.25 * (p0[:, 2] + p1[:, 2] + p2[:, 2] + p3[:, 2])
 
     info = json.loads((sd / "habitat/info_semantic.json").read_text())
@@ -144,18 +109,8 @@ def scene_geometry(scene, patched=False):
         by_cat[str(c)] += float(area[sel].sum())
         z_by_cat[str(c)] = (zmean[sel], area[sel])
 
-    # Rzut poziomy pomieszczenia = max(pole `ceiling`, pole podloga-podobnych kategorii).
-    # Pierwotny zamysl: brac SUFIT, bo kategoria `floor` jest przyslonieta przez dywany
-    # i maty (osobne kategorie `rug`, `mat`) oraz meble stojace na podlodze, wiec samo
-    # `floor` zaniza rzut. Dlatego podloga jest liczona lacznie (floor+rug+mat+stair),
-    # a wynik to wiekszy z dwoch rzutow.
-    # UWAGA — faktyczne zachowanie: tam, gdzie w skanie brakuje czesci sufitu
-    # (room_2: pokrycie 87.9 %, office_4: 87.0 %), pole `ceiling` jest MNIEJSZE od pola
-    # podloga-podobnych i to ono wygrywa max(). V jest wtedy wieksze niz z samego sufitu
-    # (office_4: 96.6 m3 zamiast 84.1; room_2: 56.2 zamiast 49.4), a stosunek
-    # zmierzone/Eyring odpowiednio nizszy. Dla scen z pokryciem 100 % obie reguly daja
-    # to samo. Regula "sam sufit" jest policzona jako analiza wrazliwosci
-    # (measurements/rt60_podsumowanie.py), nie jest regula domyslna tego skryptu.
+    # Rzut = max(pole `ceiling`, floor+rug+mat+stair). Przy dziurawym suficie wygrywa podloga --
+    # wplyw tej reguly na wynik: OBSERWACJE_METODOLOGICZNE.md §5, rt60_podsumowanie.py.
     ceil_area = by_cat.get("ceiling", 0.0)
     floor_like = sum(by_cat.get(c, 0.0) for c in ("floor", "rug", "mat", "stair"))
     footprint = max(ceil_area, floor_like)
@@ -217,37 +172,19 @@ def octave_sos(fc, fs):
 
 
 def t60_from_band_energy(e, fs, lo_db=-25.0, hi_db=-45.0):
-    """Calkowanie wsteczne Schroedera na GOTOWEJ energii pasmowej.
+    """Calkowanie wsteczne Schroedera na energii przefiltrowanej pasmowo W DOMENIE CISNIENIA.
 
     -> (rt60, uzyteczny zakres dB, ok)
 
-    UWAGA 1: energia MUSI byc juz przefiltrowana pasmowo w domenie CISNIENIA, tzn.
-    filtr nalozony na h(t), a dopiero potem kwadrat. Filtrowanie sqrt(energii)
-    (czyli |h| po usrednieniu) jest bledne — usuwa faze, wiec widmo takiego
-    sygnalu nie ma nic wspolnego z widmem odpowiedzi impulsowej.
-
-    UWAGA 2 — dlaczego okno dopasowania to -25..-45 dB, a nie klasyczne -5..-25.
-    W echolokacji ZRODLO JEST WSPOLLOKOWANE Z ODBIORNIKIEM, wiec dzwiek
-    bezposredni ma energie nieporownywalnie wieksza od pola pogłosowego. Krzywa
-    Schroedera ma przez to DWA nachylenia: strome na starcie (opadanie samego
-    impulsu bezposredniego i wczesnych odbic) i lagodniejsze pozniej (wlasciwy
-    pogłos). Zmierzone na apartment_0 przy 1 kHz:
-        -5..-15 dB  ->  -136 dB/s  ->  RT60 = 0.441 s   <- zdominowane przez impuls
-       -15..-25 dB  ->   -82 dB/s  ->  RT60 = 0.732 s
-       -25..-35 dB  ->   -80 dB/s  ->  RT60 = 0.755 s   <- wlasciwy pogłos
-    Punkt -5 dB wypada juz po 3 ms, czyli zanim pole pogłosowe zdazy sie rozwinac.
-    Klasyczne T20 mierzyloby tu zanik impulsu, nie pomieszczenia — stad okno
-    przesuniete w pozna czesc krzywej.
+    Okno -25..-45 dB zamiast klasycznego -5..-25: zrodlo w punkcie odbioru daje dwa nachylenia,
+    a poczatek krzywej to zanik impulsu bezposredniego (OBSERWACJE_METODOLOGICZNE.md §2).
     """
     edc = np.cumsum(e[::-1])[::-1]                   # calka od t do konca
     if edc[0] <= 0:
         return np.nan, 0.0, False
     edc_db = 10.0 * np.log10(np.maximum(edc / edc[0], 1e-300))
 
-    # RIR z RLR jest URWANY, a nie zanika w szum: ostatnie probki sa dokladnie
-    # zerowe, wiec EDC spada tam do -inf. Taki "zakres dynamiki" jest artefaktem
-    # obciecia, nie wlasnoscia pola akustycznego. Uzyteczny zakres liczymy do
-    # momentu, w ktorym EDC przestaje byc gladkie — bierzemy 90 % dlugosci IR.
+    # RIR z RLR jest urwany (koncowe zera -> EDC = -inf); uzyteczny zakres: 90 % dlugosci IR.
     usable = int(0.90 * len(edc_db))
     edc_db = edc_db[:usable]
     dyn = float(edc_db.min())
@@ -280,11 +217,8 @@ class _Args:
 def measure_band_energy(scene, m, warmup, patched=False):
     """-> (energia per pasmo {fc: h_f^2(t) usrednione}, fs, liczba renderow, dlugosc)
 
-    Kolejnosc operacji jest istotna: dla KAZDEGO renderu z osobna filtrujemy
-    cisnienie h(t) w pasmie oktawowym, dopiero potem podnosimy do kwadratu
-    i usredniamy po renderach. Usrednianie energii (a nie amplitudy) jest
-    konieczne, bo szum Monte Carlo jest nieskorelowany w fazie — usrednianie
-    amplitudy tlumiloby ogon odpowiedzi.
+    Kazdy render: filtr na h(t), potem kwadrat, potem srednia (energii, nie amplitudy --
+    szum MC jest nieskorelowany w fazie i tlumilby ogon).
     """
     ids, positions = load_scene_locations(scene)
     pos = positions[ids[len(ids) // 2]]              # pozycja srodkowa listy
@@ -317,8 +251,7 @@ def main():
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--scenes", nargs="+", default=list(DEFAULT_SCENES))
     ap.add_argument("--renders", type=int, default=M_RENDERS)
-    # Rozgrzewka moze byc mala: wplywa na SZUM pojedynczego renderu, a tu
-    # usredniamy energie z M renderow i mierzymy NACHYLENIE zaniku, nie wariancje.
+    # Mala rozgrzewka wystarczy: mierzymy nachylenie usrednionej energii, nie wariancje.
     ap.add_argument("--warmup", type=int, default=50)
     ap.add_argument("--patched", action="store_true",
                     help="uzyj siatek zalatanych z outputs/patched_scenes/")
