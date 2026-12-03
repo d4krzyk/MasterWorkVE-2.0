@@ -1,11 +1,16 @@
 #!/usr/bin/env python
 """Krok 7: kontrola RGB-only (sama RGBDepthNet od zera) na tych samych parach co A, D, B, wobec pelnego modelu.
-Tylko odczyt eval.json. Wynik: step7_summary.md (fail-if-exists). Konwencja: X − Y dosłownie; test t po ziarnach = ttest_1samp."""
+Tylko odczyt eval.json. Wynik: outputs/ml/overnight_2026-11/step7_summary.md (fail-if-exists). Konwencja: X − Y dosłownie; test t po ziarnach = ttest_1samp.
+
+    python my-operations/ml/analysis/step7_summary.py
+
+Powstal w nocnej sesji kontroli 2026-11-13 jako krok 7 (wtedy lezal w outputs/ml/overnight_2026-11/);
+przeniesiony tutaj, bo daje liczby twierdzenia 3 (STAN_WYNIKOW.md §0, §11.8)."""
 import json, sys
 from pathlib import Path
 import numpy as np
 from scipy import stats
-REPO = Path(__file__).resolve().parents[3]; HERE = Path(__file__).resolve().parent; OUT = HERE / "step7_summary.md"
+REPO = Path(__file__).resolve().parents[3]; HERE = REPO / "outputs/ml/overnight_2026-11"; OUT = HERE / "step7_summary.md"
 if OUT.exists(): sys.exit("step7_summary.md juz istnieje")
 S = (0, 1, 2)
 def ev(p, ts):

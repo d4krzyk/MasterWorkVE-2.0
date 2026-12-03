@@ -66,6 +66,9 @@ pliku, a `metrics.py` jest cytowany w trzech raportach.
 |---|---|---|
 | `geometry_check.py` | rozstrzygnięcie `main` vs `patched`: kanały, energia, kontrast kątowy | **punkt wejścia** |
 | `thesis_numbers.py` | eksport **każdej zmierzonej liczby** do `docs/LICZBY_DO_PRACY.md` | **punkt wejścia** |
+| `angle_diversity.py` | różnorodność orientacji w zbiorze treningowym (A, D, EK6–18); wynik w `outputs/ml/overnight_2026-11/` | **punkt wejścia**, jednorazowy |
+| `step7_summary.py` | kontrola RGB-only vs model pełny (twierdzenie 3, §11.8); wynik w `outputs/ml/overnight_2026-11/` | **punkt wejścia**, jednorazowy |
+| `checks_after_B.py` | kontrole po części B nocnej sesji (plateau, podział `probe_aux`, liczby RGB-only); wynik w `outputs/ml/overnight_2026-11/` | **punkt wejścia**, jednorazowy |
 
 ### `checks/` — kontrole jednorazowe
 

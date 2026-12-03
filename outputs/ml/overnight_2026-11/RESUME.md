@@ -27,7 +27,7 @@ Wazne ustalenie do decyzji o kroku 7: `scratch` w `transfer.py` ma 36 orientacji
 2. Jesli `overnight_b.sh` NIE dziala, a `PROGRESS_B.md` nie ma wiersza `koniec:` — ktos go przerwal. NIE uruchamiaj ponownie calosci (skrypt odmowi: `PROGRESS_B.md` istnieje, a katalogi przebiegow tez). Zamiast tego dokoncz brakujace przebiegi recznie:
    - krok 6: `python my-operations/ml/depth_model/train_condition.py --condition ED --seed 0 --tag as<N> --angle-seed <N>` (+ `evaluate.py --run-dir outputs/ml/runs/ED_seed0_as<N> --test-set test@36`); czesciowy katalog `runs/ED_seed0_as<N>` usun tylko po potwierdzeniu, ze przebieg sie nie ukonczyl (`status.json` bez `finished`), albo uzyj `--resume`;
    - krok 7: `python my-operations/ml/depth_model/train_rgbonly.py --condition <A|D|B> --seed <0|1|2>` (skrypt odmawia przy istniejacym katalogu; `--resume` wznawia);
-   - zestawienia: `python outputs/ml/overnight_2026-11/step6_summary.py`, `.../step7_summary.py` (odmawiaja, jesli plik .md juz istnieje), potem `make_summary_b.py` (pisze `SUMMARY_B.md`; stary `SUMMARY.md` to kroki 1-4 i nie jest nadpisywany).
+   - zestawienia: `python outputs/ml/overnight_2026-11/step6_summary.py`, `python my-operations/ml/analysis/step7_summary.py` (odmawiaja, jesli plik .md juz istnieje), potem `make_summary_b.py` (pisze `SUMMARY_B.md`; stary `SUMMARY.md` to kroki 1-4 i nie jest nadpisywany).
 3. Czesc A (dokumentacja/analiza) — patrz tabela wyzej; po zakonczeniu nowa sesja wpisuje wyniki krokow 6/7 do `STAN_WYNIKOW.md` (§11) i `LICZBY_DO_PRACY.md` przez `thesis_numbers.py`.
 4. W repo lezy nieśledzony plik `my-operations/docs/Praca_Magisterska_VE-13-11-26.docx` (Word) — nie mój, nie dotykać.
 
@@ -37,3 +37,7 @@ Wazne ustalenie do decyzji o kroku 7: `scratch` w `transfer.py` ma 36 orientacji
 
 ## Dopisek: commity po części B
 Zacommitowane na `final-checks` (5 commitów: --angle-seed, poprawka plateau + test, skrypty, dokumentacja, dowody + .gitignore). Nieśledzony `Praca_Magisterska_VE-13-11-26.docx` jest teraz ignorowany (`*.docx`), nie dotykany. Push/PR nie wykonywane.
+
+> **Przeniesienie skryptów (2026-12-03).** `angle_diversity.py`, `step7_summary.py` i `checks_after_B.py` leżą teraz w
+> `my-operations/ml/analysis/`, bo dają liczby cytowane w pracy. Wyniki (`*.md`, `*.json`) zostały tutaj, a skrypty nadal
+> piszą do tego katalogu. Wpisy w `PLAN.md` i `SUMMARY_B.md` opisują stan z dnia sesji i nie są poprawiane.

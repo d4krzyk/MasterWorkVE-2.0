@@ -128,7 +128,7 @@ mniejszy błąd niż z przetasowanym.
 > W krzywej stałego budżetu (`random_4_of_K`) liczba różnych orientacji w zbiorze to dokładnie K, a ułamek lokalizacji
 > z daną orientacją to średnio 4/K: K = 6 → 0,667 (min 0,643, maks. 0,684); K = 9 → 0,444 (0,421–0,467);
 > K = 12 → 0,333 (0,308–0,355); K = 18 → 0,222 (0,205–0,241); K = 36 → 0,111 (0,091–0,135); `A` (K = 4) → 1,000 we
-> wszystkich lokalizacjach. Źródło: `outputs/ml/overnight_2026-11/angle_diversity.{py,json,md}` (CPU, z kodu i podziału).
+> wszystkich lokalizacjach. Źródło: `outputs/ml/overnight_2026-11/angle_diversity.{json,md}`, skrypt `my-operations/ml/analysis/angle_diversity.py` (CPU, z kodu i podziału).
 
 ### Krzywa nasycenia przy stałym budżecie próbek — **główny rysunek** [Z]
 
@@ -790,7 +790,7 @@ Kontrasty (X − Y; p: test t po ziarnach, df = 2):
   echo bez informacji kątowej poprawia wynik względem braku echa.
 - Zastrzeżenia: 3 ziarna (df = 2), brak korekty Holma dla tej rodziny; RGB-only trenowany tym samym protokołem (40 000 kroków,
   batch 32, wybór po walidacji na 36 orientacjach), ewaluowany `evaluate.py`-owym kodem. Dowody: `overnight_2026-11/step7_summary.md`,
-  `overnight_2026-11/rgbonly/RGBONLY_*/eval.json`.
+  `overnight_2026-11/rgbonly/RGBONLY_*/eval.json`; zestawienia liczy `ml/analysis/step7_summary.py` i `ml/analysis/checks_after_B.py`.
 
 ### 11.9 Poprawka diagnostyki plateau
 
