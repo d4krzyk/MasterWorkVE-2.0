@@ -1,9 +1,9 @@
 #!/usr/bin/env python
 """BLOK 0: rozstrzygniecie, czym roznia sie warianty geometrii `main` i `patched`.
 
-    python my-operations/ml/geometry_check.py            # calosc, pelny skan
-    python my-operations/ml/geometry_check.py --only zeros
-    python my-operations/ml/geometry_check.py --sample 512   # szybki przebieg
+    python my-operations/ml/analysis/geometry_check.py            # calosc, pelny skan
+    python my-operations/ml/analysis/geometry_check.py --only zeros
+    python my-operations/ml/analysis/geometry_check.py --sample 512   # szybki przebieg
 
 DLACZEGO TO MUSI PASC PRZED MACIERZA. Raport z 2026-08-05 (§3.3) wykazal, ze
 `location_id` i `position` sa bit-identyczne miedzy wariantami -- ale nie

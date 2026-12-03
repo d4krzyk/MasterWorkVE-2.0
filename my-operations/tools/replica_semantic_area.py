@@ -13,7 +13,7 @@ Format pliku: Replica `mesh_semantic.ply` (binary little-endian) ma
 `object_id` (uint16) -> rekord ma zawsze 19 bajtow, wiec da sie go wczytac
 jednym `np.frombuffer` bez parsowania sekwencyjnego.
 
-Uruchomienie:  python my-operations/replica_semantic_area.py
+Uruchomienie:  python my-operations/tools/replica_semantic_area.py
 """
 
 import collections
@@ -23,7 +23,7 @@ import sys
 
 import numpy as np
 
-REPO_ROOT = pathlib.Path(__file__).resolve().parent.parent
+REPO_ROOT = pathlib.Path(__file__).resolve().parents[2]  # my-operations/tools/ -> repo
 REPLICA_ROOT = REPO_ROOT / "sound-spaces/data/scene_datasets/replica"
 
 FACE_DTYPE = np.dtype([("n", "u1"), ("v", "<u4", 4), ("object_id", "<u2")])

@@ -1,8 +1,8 @@
 #!/usr/bin/env python
 """BLOK 1.1: czy `--fast-bilinear` dokłada cokolwiek ponad wlasny szum frameworka.
 
-    python my-operations/ml/determinism_check.py --steps 2000
-    python my-operations/ml/determinism_check.py --steps 200 --smoke   # sprawdzenie kodu
+    python my-operations/ml/checks/determinism_check.py --steps 2000
+    python my-operations/ml/checks/determinism_check.py --steps 200 --smoke   # sprawdzenie kodu
 
 PROBLEM Z "JEDNYM PRZEBIEGIEM KONTROLNYM". Raport 2026-08-05 §7 sugerowal
 porownanie jednego przebiegu `nn.Bilinear` z jednym przebiegiem `BilinearEinsum`.
