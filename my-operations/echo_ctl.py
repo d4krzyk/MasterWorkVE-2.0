@@ -72,25 +72,13 @@ zestaw sciezek). Po przelaczeniu naglowek ostrzega, jesli w drugim wariancie cos
 dziala — GPU jest jedno. `start` w takiej sytuacji odmowi, a `queue` po prostu
 poczeka: kolejke mozna zalozyc w trakcie generacji i wystartuje sama po niej.
 
-  * `main` (domyslny) — geometria ORYGINALNA Repliki, 18 scen, 62 640 probek.
-    Tylko ten wariant zachowuje zgodnosc RGB/depth z VisualEchoes, wiec tylko on
-    jest porownywalny z praca zrodlowa.
-  * `patched` — sceny z domknietymi dziurami (measurements/patch_scene_holes.py),
-    **10 scen, 44 064 probki**. Tylko te 10 mialo dziure; pozostale 8 jest
-    szczelnych, ich siatka jest w obu wariantach identyczna, wiec generowanie ich
-    po raz drugi byloby strata czasu GPU — do treningu wariant dodatkowy sklada
-    sie z tych 10 scen PLUS 8 scen szczelnych z wariantu glownego.
+  * `main` (domyslny) — oryginalna geometria Repliki, 18 scen; jedyny porownywalny z VisualEchoes.
+  * `patched` — 10 scen z domknietymi dziurami (patch_scene_holes.py); do treningu
+    uzupelniany 8 scenami szczelnymi z `main`.
 
-Warianty maja rozdzielne katalogi wyjsciowe (`outputs/echoes_36deg` i
-`outputs/echoes_36deg_patched`), wlasne cache indeksu i wlasne statusy, wiec nie
-da sie ich pomylic ani nadpisac. Kazdy plik HDF5 ma atrybut `variant`, a `scene_id`
-wskazuje faktycznie uzyta siatke. Pulpit ostrzega, jesli generacja dziala
-w INNYM wariancie niz ogladany — GPU jest jedno.
-
-Uzasadnienie fizyczne wariantu dodatkowego i jego ograniczenia:
-RAPORT_SESJI_2026-07-26_29.md §2.13-§2.15 (ucieczka promieni 22 % -> 0.00 %,
-zgodnosc z Eyringiem 0.41x -> 1.00x, ale sceny zalatane sa mierzalnie BARDZIEJ
-wyidealizowane niz nienaruszone skany, p = 0.0032).
+Osobne katalogi wyjsciowe (`outputs/echoes_36deg{,_patched}`), cache i statusy; plik HDF5
+ma atrybut `variant`. Szczegoly i uzasadnienie: docs/GENERATOR_PARAMS.md §4.5,
+RAPORT_SESJI_2026-07-26_29.md §2.13-§2.15.
 
 ODPORNOSC NA ZERWANIE SESJI. Generacja jest uruchamiana przez `setsid`, wiec
 proces trafia do wlasnej sesji i wlasnej grupy procesow: zamkniecie terminala
