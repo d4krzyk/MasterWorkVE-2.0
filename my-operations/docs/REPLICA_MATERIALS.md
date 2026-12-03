@@ -2,8 +2,8 @@
 
 Dokumentacja `my-operations/replica_material_config.json` — mapowania kategorii semantycznych
 Repliki na materiały akustyczne RLRAudioPropagation. Plik generowany przez
-`my-operations/make_replica_material_config.py`; inwentarz powierzchni liczy
-`my-operations/replica_semantic_area.py` (wynik: `my-operations/replica_category_area.json`).
+`my-operations/tools/make_replica_material_config.py`; inwentarz powierzchni liczy
+`my-operations/tools/replica_semantic_area.py` (wynik: `my-operations/replica_category_area.json`).
 
 Stan przed zmianą: na scenach Repliki używaliśmy `sound-spaces/data/mp3d_material_config.json`,
 czyli mapowania napisanego dla Matterport3D.
