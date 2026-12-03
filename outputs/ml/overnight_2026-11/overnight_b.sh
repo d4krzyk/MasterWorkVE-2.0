@@ -41,7 +41,7 @@ run_step "6_summary" "krok 6: zestawienie" 300 0 "step6_summary.md" -- python ou
 for s in 0 1 2; do for c in A D B; do
   run_step "7_${c}_seed${s}" "RGB-only ${c} ziarno ${s}" 4500 1 "rgbonly/RGBONLY_${c}_seed${s}/" -- $MLD/train_rgbonly.py --condition ${c} --seed ${s}
 done; done
-run_step "7_summary" "krok 7: zestawienie" 300 0 "step7_summary.md" -- python outputs/ml/overnight_2026-11/step7_summary.py
+run_step "7_summary" "krok 7: zestawienie" 300 0 "step7_summary.md" -- python my-operations/ml/analysis/step7_summary.py
 log ""; log "koniec: $(stamp)  (czas calkowity: $(( ($(date +%s) - T0) / 60 )) min)"
 python "$OUT/make_summary_b.py" > "$OUT/make_summary_b.log" 2>&1
 log ""; log "SUMMARY_B.md: $OUT/SUMMARY_B.md"

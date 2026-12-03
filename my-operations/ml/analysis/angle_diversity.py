@@ -1,7 +1,12 @@
 #!/usr/bin/env python
 """Roznorodnosc orientacji w zbiorze treningowym (A1): ile roznych orientacji wystepuje w zbiorze i jaki
 ulamek lokalizacji zawiera kazda z nich, dla A, D i EK6/9/12/18. Tylko CPU, dane z kodu (angles.py, splity).
-Wynik: angle_diversity.json/.md w tym katalogu (fail-if-exists)."""
+Wynik: angle_diversity.json/.md w outputs/ml/overnight_2026-11/ (fail-if-exists).
+
+    python my-operations/ml/analysis/angle_diversity.py
+
+Powstal w nocnej sesji kontroli 2026-11-13 (wtedy lezal w outputs/ml/overnight_2026-11/);
+przeniesiony tutaj, bo daje liczby cytowane w STAN_WYNIKOW.md §1 (nota terminologiczna)."""
 import json, sys
 from pathlib import Path
 import numpy as np
@@ -11,7 +16,7 @@ from ml.dataset import angles                      # noqa: E402
 from ml.dataset.splits import load_splits           # noqa: E402
 from ml.matrix.experiments import CONDITIONS_BY_ID  # noqa: E402
 
-OUT = Path(__file__).resolve().parent
+OUT = REPO / "outputs/ml/overnight_2026-11"
 for n in ("angle_diversity.json", "angle_diversity.md"):
     if (OUT / n).exists():
         sys.exit(f"{n} juz istnieje")

@@ -1,10 +1,16 @@
 #!/usr/bin/env python
-"""checks_after_B.md: (a) ostatnia cwiartka vs warunek, (b) podzial probe_aux, (c) liczby kroku 7. Tylko odczyt; fail-if-exists."""
+"""checks_after_B.md: (a) ostatnia cwiartka vs warunek, (b) podzial probe_aux, (c) liczby kroku 7. Tylko odczyt; fail-if-exists.
+
+    python my-operations/ml/analysis/checks_after_B.py
+
+Wynik: outputs/ml/overnight_2026-11/checks_after_B.md. Powstal w nocnej sesji kontroli 2026-11-13
+(wtedy lezal w outputs/ml/overnight_2026-11/); przeniesiony tutaj, bo daje liczby cytowane w
+STAN_WYNIKOW.md §11.8-§11.9."""
 import json, re, sys, collections
 from pathlib import Path
 import numpy as np
 from scipy import stats
-REPO = Path(__file__).resolve().parents[3]; H = Path(__file__).resolve().parent; OUT = H / "checks_after_B.md"
+REPO = Path(__file__).resolve().parents[3]; H = REPO / "outputs/ml/overnight_2026-11"; OUT = H / "checks_after_B.md"
 if OUT.exists(): sys.exit("checks_after_B.md juz istnieje")
 L = ["# Kontrole po części B (tylko odczyt)", ""]
 # (a)
