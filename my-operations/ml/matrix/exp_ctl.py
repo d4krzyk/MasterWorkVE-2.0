@@ -1,13 +1,13 @@
 #!/usr/bin/env python
 """Pulpit kontrolny macierzy eksperymentow -- analogicznie do `echo_ctl.py`.
 
-    python my-operations/ml/exp_ctl.py plan            # co jest do zrobienia i ile potrwa
-    python my-operations/ml/exp_ctl.py status          # stan wszystkich przebiegow
-    python my-operations/ml/exp_ctl.py next            # co uruchomic jako nastepne
-    python my-operations/ml/exp_ctl.py start A 0       # uruchom warunek A, ziarno 0
-    python my-operations/ml/exp_ctl.py watch           # podglad na zywo
-    python my-operations/ml/exp_ctl.py stop            # zatrzymaj biezacy przebieg
-    python my-operations/ml/exp_ctl.py results         # zestawienie metryk
+    python my-operations/ml/matrix/exp_ctl.py plan            # co jest do zrobienia i ile potrwa
+    python my-operations/ml/matrix/exp_ctl.py status          # stan wszystkich przebiegow
+    python my-operations/ml/matrix/exp_ctl.py next            # co uruchomic jako nastepne
+    python my-operations/ml/matrix/exp_ctl.py start A 0       # uruchom warunek A, ziarno 0
+    python my-operations/ml/matrix/exp_ctl.py watch           # podglad na zywo
+    python my-operations/ml/matrix/exp_ctl.py stop            # zatrzymaj biezacy przebieg
+    python my-operations/ml/matrix/exp_ctl.py results         # zestawienie metryk
 
 Ta sama zasada, co przy generowaniu danych: NIC nie rusza samo. Uruchomienie
 przebiegu jest jawna decyzja czlowieka, bo GPU jest jedno, przebieg trwa

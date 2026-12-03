@@ -1,9 +1,9 @@
 #!/usr/bin/env python
 """Uruchamia JEDEN warunek przy JEDNYM ziarnie.
 
-    python my-operations/ml/train_condition.py --condition A --seed 0
-    python my-operations/ml/train_condition.py --condition B --seed 1 --resume
-    python my-operations/ml/train_condition.py --condition A --seed 0 --dry-run
+    python my-operations/ml/depth_model/train_condition.py --condition A --seed 0
+    python my-operations/ml/depth_model/train_condition.py --condition B --seed 1 --resume
+    python my-operations/ml/depth_model/train_condition.py --condition A --seed 0 --dry-run
 
 Jedna jednostka pracy na wywolanie, tak jak `generate_echo_dataset.py` mial
 jedna scene na proces. Powody sa te same:

@@ -36,7 +36,7 @@ dla ktorych habitat-sim loguje "Material for category 'X' was not found" na
 scenie room_0 z configiem mp3d (basket, book, candle, lamp, picture, pillar,
 plate, pot, switch, vase, vent).
 
-Uruchomienie:  python my-operations/make_replica_material_config.py
+Uruchomienie:  python my-operations/tools/make_replica_material_config.py
 """
 
 import collections
@@ -44,7 +44,7 @@ import json
 import pathlib
 import sys
 
-REPO_ROOT = pathlib.Path(__file__).resolve().parent.parent
+REPO_ROOT = pathlib.Path(__file__).resolve().parents[2]  # my-operations/tools/ -> repo
 MP3D_CONFIG = REPO_ROOT / "sound-spaces/data/mp3d_material_config.json"
 REPLICA_ROOT = REPO_ROOT / "sound-spaces/data/scene_datasets/replica"
 OUT_JSON = REPO_ROOT / "my-operations/replica_material_config.json"

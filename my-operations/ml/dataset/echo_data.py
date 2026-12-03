@@ -1,10 +1,10 @@
 #!/usr/bin/env python
 """CLI strony DANYCH fazy uczenia: podzialy, weryfikacja, benchmark.
 
-    python my-operations/ml/echo_data.py --make-splits
-    python my-operations/ml/echo_data.py --stats --angle-subset every_4
-    python my-operations/ml/echo_data.py --verify-loader --geometry main
-    python my-operations/ml/echo_data.py --bench --workers 0,2,4,8
+    python my-operations/ml/dataset/echo_data.py --make-splits
+    python my-operations/ml/dataset/echo_data.py --stats --angle-subset every_4
+    python my-operations/ml/dataset/echo_data.py --verify-loader --geometry main
+    python my-operations/ml/dataset/echo_data.py --bench --workers 0,2,4,8
 
 Zadna z tych operacji nie trenuje modelu. `--bench` jako jedyna dotyka GPU
 (mikrobenchmark forward+backward) i mozna ja pominac flaga `--no-model`.
@@ -17,7 +17,7 @@ import json
 import sys
 from pathlib import Path
 
-# Uruchamiany jako skrypt (`python my-operations/ml/echo_data.py`), wiec pakiet
+# Uruchamiany jako skrypt (`python my-operations/ml/dataset/echo_data.py`), wiec pakiet
 # `ml` musi byc widoczny na sciezce -- inaczej dzialaloby tylko `python -m`.
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))

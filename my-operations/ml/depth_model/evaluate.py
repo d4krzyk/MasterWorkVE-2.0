@@ -2,13 +2,13 @@
 """BLOK 2: protokol ewaluacji. Wszystko z JEDNEGO checkpointu, zero dodatkowych przebiegow.
 
     # ewaluacja jednego przebiegu (GPU: jeden przelot po zbiorze testowym)
-    python my-operations/ml/evaluate.py --run-dir outputs/ml/runs/A_seed0
+    python my-operations/ml/depth_model/evaluate.py --run-dir outputs/ml/runs/A_seed0
 
     # porownanie sparowane dwoch warunkow -- czyta zapisane tabele, ZERO GPU
-    python my-operations/ml/evaluate.py --compare A_seed0 B_seed0
+    python my-operations/ml/depth_model/evaluate.py --compare A_seed0 B_seed0
 
     # kontrola permutacyjna echa na GOTOWYM checkpoincie (Blok 1.2, wersja darmowa)
-    python my-operations/ml/evaluate.py --run-dir outputs/ml/runs/B_seed0 --shuffle-echo
+    python my-operations/ml/depth_model/evaluate.py --run-dir outputs/ml/runs/B_seed0 --shuffle-echo
 
 Kluczowa wlasnosc: wszystkie punkty 2.1-2.6 licza sie z tej samej tabeli
 statystyk per probka (`metrics.SampleTable`), zbieranej w jednym przelocie po
