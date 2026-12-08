@@ -1,4 +1,6 @@
 {
+  "status": "Pomiary 1-4 aktualne. Pole DIAGNOZA wycofane 2026-08-16: przewidywanie (pretrening pomoże przy malym zbiorze) obalone na 10% i 25% danych, patrz RAPORT_SESJI_2026-08-15.md §2.4 i summary.json.",
+  "zrodlo": "Analiza ad hoc w sesji 2026-08-13 (Claude Code), bez zapisanego skryptu; opis metody w RAPORT_SESJI_2026-08-13.md §5.1.",
   "pytanie": "Dlaczego pretrening orientacyjny nie poprawia RGB2Depth na koncu budzetu?",
   "1_czy_pretrening_zmienia_koder": {
     "wzgledna_L2_od_inicjalizacji": {
